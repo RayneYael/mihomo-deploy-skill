@@ -1,0 +1,18 @@
+{
+  "name": "mihomo-deploy-skills",
+  "owner": {
+    "name": "RayneYael"
+  },
+  "metadata": {
+    "description": "Mihomo proxy + Metacubexd UI deployment skill for Linux servers",
+    "version": "1.0.0"
+  },
+  "plugins": [
+    {
+      "name": "mihomo-deploy",
+      "source": "./",
+      "strict": false,
+      "skills": ["./skills/mihomo-deploy"]
+    }
+  ]
+}

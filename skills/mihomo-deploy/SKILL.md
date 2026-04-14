@@ -5,7 +5,12 @@ description: Deploy mihomo proxy kernel + Metacubexd web UI on a Linux server (n
 
 # Mihomo Server Deployment
 
-Deploy mihomo (Clash.Meta kernel) + Metacubexd web UI on a Linux server without root privileges, using systemd --user for service management.
+Deploy mihomo (Clash.Meta kernel) + Metacubexd web UI on a Linux server.
+✔ Supports:
+
+- dynamically get latest version of mihomo
+- systemd --user (preferred)
+- no sudo required (except optional linger)
 
 ## Step 0: Gather Required Information
 
@@ -39,10 +44,10 @@ uname -m
 
 Map the output to the mihomo binary suffix:
 | `uname -m` output | Binary suffix |
-|---|---|
-| `x86_64` | `amd64` |
-| `aarch64` | `arm64` |
-| `armv7l` | `armv7` |
+| ----------------- | ------------- |
+| `x86_64`          | `amd64`       |
+| `aarch64`         | `arm64`       |
+| `armv7l`          | `armv7`       |
 
 If the architecture is anything else, stop and tell the user — unsupported architectures need manual handling.
 
@@ -62,7 +67,7 @@ Check the latest stable release at https://github.com/MetaCubeX/mihomo/releases.
 cd ~/bin
 
 # Example for amd64 (substitute version and arch as needed):
-MIHOMO_VERSION="v1.18.9"
+MIHOMO_VERSION=$(curl -s https://api.github.com/repos/MetaCubeX/mihomo/releases/latest | grep tag_name | cut -d '"' -f 4)
 ARCH="amd64"  # change to arm64 or armv7 as detected
 
 curl -L -O "https://github.com/MetaCubeX/mihomo/releases/download/${MIHOMO_VERSION}/mihomo-linux-${ARCH}-compatible-${MIHOMO_VERSION}.gz"
@@ -218,21 +223,6 @@ Replace `<controller-port>` and `<mixed-port>` with the actual values. After rec
 export MY_PROXY_ADDR="127.0.0.1:<mixed-port>"
 export MY_NO_PROXY='localhost,127.0.0.1,::1,mirrors.tuna.tsinghua.edu.cn,pypi.tuna.tsinghua.edu.cn,hf-mirror.com,*.hf-mirror.com,*.tuna.tsinghua.edu.cn,repo.anaconda.com,*.anaconda.com,conda.anaconda.org,huggingface.co,*.huggingface.co'
 
-# Snapshot original proxy values before overwriting anything.
-# proxy_off restores each variable to its prior state — set → restored, unset → unset.
-_ORIG_http_proxy="${http_proxy-__UNSET__}"
-_ORIG_https_proxy="${https_proxy-__UNSET__}"
-_ORIG_all_proxy="${all_proxy-__UNSET__}"
-_ORIG_ALL_PROXY="${ALL_PROXY-__UNSET__}"
-_ORIG_no_proxy="${no_proxy-__UNSET__}"
-_ORIG_NO_PROXY="${NO_PROXY-__UNSET__}"
-
-_restore_var() {
-    local var_name="$1" orig_val="$2"
-    if [ "$orig_val" = "__UNSET__" ]; then unset "$var_name"
-    else export "$var_name"="$orig_val"; fi
-}
-
 alias proxy_on="
     export http_proxy=\"http://\$MY_PROXY_ADDR\";
     export https_proxy=\"http://\$MY_PROXY_ADDR\";
@@ -243,12 +233,7 @@ alias proxy_on="
     echo 'Proxy set to '\$MY_PROXY_ADDR
 "
 alias proxy_off="
-    _restore_var http_proxy \"\$_ORIG_http_proxy\";
-    _restore_var https_proxy \"\$_ORIG_https_proxy\";
-    _restore_var all_proxy \"\$_ORIG_all_proxy\";
-    _restore_var ALL_PROXY \"\$_ORIG_ALL_PROXY\";
-    _restore_var no_proxy \"\$_ORIG_no_proxy\";
-    _restore_var NO_PROXY \"\$_ORIG_NO_PROXY\";
+    unset http_proxy https_proxy all_proxy;
     echo 'Proxy restored to original state'
 "
 
